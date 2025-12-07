@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Empréstimo Pré-Aprovado — Liberação via PIX</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --purple-1:#7A2BE8; --purple-2:#5B21B6; --muted:#6b6b6b; --radius:14px;
+  }
+  *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;}
+  body{margin:0;background:linear-gradient(180deg,var(--purple-1),var(--purple-2));min-height:100vh;color:#111;padding:28px;}
+  .wrap{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 420px;gap:20px;}
+  @media(max-width:980px){.wrap{grid-template-columns:1fr;padding:12px}}
+  .card{background:#fff;border-radius:var(--radius);padding:20px;box-shadow:0 12px 40px rgba(0,0,0,0.12);}
+  h1{margin:0;font-size:22px}
+  .badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#f4f7ff;color:#1a1a2b;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+  .kpi{background:#fbfbff;border-radius:12px;padding:12px}
+  .muted{color:var(--muted);font-size:14px}
+  .cta{background:linear-gradient(90deg,#5a1be6,#4015a8);color:#fff;padding:12px 14px;border-radius:12px;border:none;cursor:pointer;font-weight:700}
+  .secondary{padding:10px;border-radius:12px;border:1px solid #efeefe;background:#fff;cursor:pointer}
+  label{display:block;font-weight:600;margin-top:12px}
+  input.field, select.field{width:100%;padding:10px;border-radius:10px;border:1px solid #eee;margin-top:6px;font-size:15px}
+  .small{font-size:13px;color:var(--muted)}
+  .info{background:#f4f0ff;padding:12px;border-left:4px solid #7a2be8;border-radius:8px;margin-top:12px}
+  .pix-screen{display:none}
+  .qr{width:240px;height:240px;background:#f2f2f2;border-radius:12px;display:flex;align-items:center;justify-content:center}
+  .actions{display:flex;gap:8px;margin-top:12px}
+  .success{background:#ecfdf3;padding:12px;border-radius:10px;border-left:4px solid #10b981}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Left: Oferta + simulador -->
+    <div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <span class="badge">PRÉ-APROVADO</span>
+            <h1 style="margin-top:10px">Empréstimo Pré-Aprovado — Liberação Imediata</h1>
+            <div class="small" style="margin-top:6px">Oferta exclusiva, contratação 100% digital. Ao confirmar o pagamento PIX de R$ 28,00, liberamos o valor.</div>
+          </div>
+          <div style="text-align:right">
+            <div style="width:64px;height:64px;border-radius:12px;background:linear-gradient(180deg,#fff9,#ffffff22);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">N</div>
+          </div>
+        </div>
+
+        <div class="kpis" style="margin-top:14px">
+          <div class="kpi">
+            <div class="small">Limite disponível</div>
+            <div style="font-weight:800;font-size:18px">R$ 5.000,00</div>
+          </div>
+          <div class="kpi">
+            <div class="small">Taxa (ex.)</div>
+            <div style="font-weight:800;font-size:18px">1.9% a.m.</div>
+          </div>
+          <div class="kpi">
+            <div class="small">Prazo máximo</div>
+            <div style="font-weight:800;font-size:18px">36 meses</div>
+          </div>
+          <div class="kpi">
+            <div class="small">Aprovação</div>
+            <div style="font-weight:800;font-size:18px">Imediata (após PIX)</div>
+          </div>
+        </div>
+
+        <div class="info" style="margin-top:14px">
+          <strong>Atenção:</strong> para liberar o empréstimo **é cobrada uma taxa PIX de confirmação no valor de R$ 28,00**.
+        </div>
+
+        <div style="margin-top:14px">
+          <h3>Simulação rápida</h3>
+          <div style="display:grid;grid-template-columns:1fr 160px;gap:10px">
+            <div>
+              <label>Valor (R$)</label>
+              <input id="quick-amount" class="field" type="number" min="500" max="5000" step="100" value="1500">
+            </div>
+            <div>
+              <label>Prazo</label>
+              <select id="quick-term" class="field">
+                <option value="6">6</option>
+                <option value="12" selected>12</option>
+                <option value="24">24</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+            <div class="info" style="padding:10px">
+              <div class="small">Parcela estimada</div>
+              <div id="quick-parcel" style="font-weight:800;font-size:18px">R$ 0,00</div>
+            </div>
+            <div>
+              <button id="quick-sim" class="secondary">Simular</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="card" style="margin-top:16px">
+        <h3>Perguntas frequentes</h3>
+        <div class="small" style="margin-top:8px">
+          <p><strong>Por que a taxa PIX?</strong> — Serve para confirmar titularidade da conta antes da liberação (exemplo/fluxo de segurança).</p>
+          <p><strong>É seguro?</strong> — Esse é um protótipo. Em produção garanta certificado, políticas e transparência total.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Form + PIX -->
+    <aside>
+      <div class="card">
+        <h2>Solicitar liberação</h2>
+        <div class="small" style="margin-top:6px">Preencha seus dados e siga os passos de pagamento via PIX (R$ 28,00).</div>
+
+        <form id="loanForm" style="margin-top:12px">
+          <label>Valor solicitado (R$)</label>
+          <input id="amount" class="field" type="number" min="500" max="5000" value="1500" required>
+
+          <label>Prazo (meses)</label>
+          <select id="term" class="field">
+            <option value="6">6</option>
+            <option value="12" selected>12</option>
+            <option value="24">24</option>
+          </select>
+
+          <label>Nome completo</label>
+          <input id="name" class="field" type="text" required placeholder="Seu nome completo">
+
+          <label>CPF</label>
+          <input id="cpf" class="field" maxlength="14" placeholder="000.000.000-00" required>
+
+          <label>Telefone</label>
+          <input id="phone" class="field" required placeholder="(11) 9xxxx-xxxx">
+
+          <label>E-mail</label>
+          <input id="email" class="field" type="email" required placeholder="seu@email.com">
+
+          <div style="margin-top:12px" class="small">Taxa de confirmação (PIX): <strong>R$ 28,00</strong></div>
+
+          <div class="actions" style="margin-top:12px">
+            <button id="toPix" type="button" class="cta" style="flex:1">Ir para pagamento PIX</button>
+          </div>
+
+          <div id="formMessage" style="margin-top:12px"></div>
+        </form>
+      </div>
+
+      <!-- PIX screen -->
+      <div id="pixScreen" class="card pix-screen" style="margin-top:16px">
+        <h3>Pagamento PIX — Confirmação (R$ 28,00)</h3>
+        <div class="small" style="margin-top:6px">Pague usando o QR code ou copie a chave PIX abaixo.</div>
+
+        <div style="display:flex;gap:14px;margin-top:12px;align-items:center">
+          <div class="qr" id="qrContainer">
+            <!-- imagem QR será injetada aqui -->
+            <div id="qrFallback" class="small">QR carregando…</div>
+          </div>
+
+          <div style="flex:1">
+            <div class="small">Chave PIX:</div>
+            <div style="font-weight:800;font-size:16px;margin-top:6px">50868243892</div>
+
+            <div style="margin-top:10px" class="small">Valor:</div>
+            <div style="font-weight:800;font-size:16px;margin-top:6px">R$ 28,00</div>
+
+            <div class="actions" style="margin-top:12px">
+              <button id="copyPix" type="button" class="secondary">Copiar chave</button>
+              <button id="confirmPaid" type="button" class="cta">Já paguei</button>
+            </div>
+
+            <div style="margin-top:10px" class="small">Ao clicar em <strong>Já paguei</strong>, sua solicitação será processada e o empréstimo liberado automaticamente (simulação).</div>
+          </div>
+        </div>
+
+        <div id="pixNotice" style="margin-top:12px"></div>
+      </div>
+
+      <div id="finalBox" class="card" style="margin-top:14px;display:none">
+        <div id="finalMessage"></div>
+      </div>
+    </aside>
+  </div>
+
+<script>
+/* ---------- utilidades e cálculo ---------- */
+function formatBR(num){ return Number(num).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function pmt(amount, months, rateMonthly){
+  amount = Number(amount); months = Number(months); rateMonthly = Number(rateMonthly);
+  if(!months) return amount;
+  const r = rateMonthly;
+  if(r <= 0) return amount / months;
+  const denom = 1 - Math.pow(1 + r, -months);
+  return (amount * r / denom);
+}
+const DEFAULT_MONTHLY_RATE = 0.019; // 1.9% a.m. exemplo
+
+/* ---------- elementos ---------- */
+const quickSim = document.getElementById('quick-sim');
+const quickAmount = document.getElementById('quick-amount');
+const quickTerm = document.getElementById('quick-term');
+const quickParcel = document.getElementById('quick-parcel');
+
+const amountEl = document.getElementById('amount');
+const termEl = document.getElementById('term');
+const installmentPreview = () => {
+  const a = Number(amountEl.value || 0);
+  const n = Number(termEl.value || 1);
+  return pmt(a, n, DEFAULT_MONTHLY_RATE);
+};
+
+/* iniciar simulação rápida */
+function updateQuick(){
+  const p = pmt(Number(quickAmount.value||0), Number(quickTerm.value||12), DEFAULT_MONTHLY_RATE);
+  quickParcel.textContent = 'R$ ' + formatBR(p);
+}
+updateQuick();
+quickSim.addEventListener('click', ()=>{ updateQuick(); alert('Parcela estimada: ' + quickParcel.textContent); });
+
+/* ---------- fluxo PIX e submissão ---------- */
+const toPixBtn = document.getElementById('toPix');
+const pixScreen = document.getElementById('pixScreen');
+const copyPixBtn = document.getElementById('copyPix');
+const confirmPaidBtn = document.getElementById('confirmPaid');
+const qrContainer = document.getElementById('qrContainer');
+const qrFallback = document.getElementById('qrFallback');
+const form = document.getElementById('loanForm');
+const formMessage = document.getElementById('formMessage');
+const finalBox = document.getElementById('finalBox');
+const finalMessage = document.getElementById('finalMessage');
+
+const PIX_KEY = '50868243892';
+const PIX_AMOUNT = '28.00'; // string for QR generation
+
+// Gera payload simples para QR via API externa de QR (conveniente para protótipo).
+// Em produção, gere QR localmente ou via seu provedor.
+function buildPixQRCodeURL({key,amount,txid}){
+  // Monta uma string simples para exibição; para QR PIX oficial é necessário montar EMV e CRC.
+  // Para protótipo, enviamos uma URL com dados legíveis.
+  const payload = `pix:key=${encodeURIComponent(key)}&amount=${encodeURIComponent(amount)}&txid=${encodeURIComponent(txid||'LIB28')}`;
+  // Usamos um serviço público para gerar a imagem do QR (api.qrserver.com)
+  return 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(payload);
+}
+
+toPixBtn.addEventListener('click', (e)=>{
+  e.preventDefault();
+  // valida campos obrigatórios
+  const name = document.getElementById('name').value.trim();
+  const cpf = document.getElementById('cpf').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const email = document.getElementById('email').value.trim();
+  if(!name || !cpf || !phone || !email){
+    formMessage.innerHTML = '<div style="color:#b45309;background:#fff7ed;padding:10px;border-radius:8px">Preencha todos os campos antes de prosseguir.</div>';
+    return;
+  }
+  // mostra tela PIX
+  formMessage.innerHTML = '';
+  pixScreen.style.display = 'block';
+  // monta QR
+  const qrUrl = buildPixQRCodeURL({key:PIX_KEY, amount:PIX_AMOUNT, txid:'LIB28'});
+  // cria tag <img>
+  qrContainer.innerHTML = '<img src="'+qrUrl+'" alt="QR PIX" style="width:240px;height:240px;border-radius:8px;object-fit:cover"/>';
+  // remove fallback
+  qrFallback.style.display = 'none';
+  // scroll
+  pixScreen.scrollIntoView({behavior:'smooth', block:'center'});
+});
+
+// copiar chave PIX
+copyPixBtn.addEventListener('click', ()=>{
+  navigator.clipboard?.writeText(PIX_KEY).then(()=> {
+    document.getElementById('pixNotice').innerHTML = '<div style="padding:10px;background:#f0f7ff;border-radius:8px">Chave PIX copiada para a área de transferência.</div>';
+  }).catch(()=> {
+    document.getElementById('pixNotice').innerHTML = '<div style="padding:10px;background:#fff3f3;border-radius:8px">Não foi possível copiar automaticamente. Selecione e copie: '+PIX_KEY+'</div>';
+  });
+});
+
+// simula confirmação de pagamento
+confirmPaidBtn.addEventListener('click', ()=>{
+  // Em produção: verificar via webhook / conciliador PIX (PSP) se pagamento foi recebido e válido.
+  // Aqui simulamos confirmação imediata.
+  document.getElementById('pixNotice').innerHTML = '<div style="padding:10px;background:#ecfdf3;border-radius:8px">Pagamento confirmado (simulação). Liberando empréstimo...</div>';
+  // mostra resultado final
+  setTimeout(()=> {
+    pixScreen.style.display = 'none';
+    finalBox.style.display = 'block';
+    finalMessage.innerHTML = '<div class="success"><strong>Pronto — Empréstimo liberado!</strong><div class="small" style="margin-top:6px">Recebemos a confirmação do PIX de R$ 28,00. O valor solicitado será creditado em sua conta em até 48h úteis (simulação).</div></div>';
+    // em produção: faria POST para seu backend aqui para registrar liberação
+  }, 1200);
+});
+
+/* máscara CPF simples */
+document.getElementById('cpf').addEventListener('input', function(e){
+  let v = e.target.value.replace(/\D/g,'').slice(0,11);
+  v = v.replace(/(\d{3})(\d)/,'$1.$2');
+  v = v.replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3');
+  v = v.replace(/(\d{3})\.(\d{3})\.(\d{3})(\d)/,'$1.$2.$3-$4');
+  e.target.value = v;
+});
+
+/* atualização de preview de parcela quando mudar valores do formulário principal */
+function updatePreview(){
+  const a = Number(amountEl.value || 0);
+  const n = Number(termEl.value || 1);
+  const p = pmt(a,n,DEFAULT_MONTHLY_RATE);
+  // opcional: mostrar em console / no card
+  // atualizar cartão lateral se necessário
+}
+amountEl.addEventListener('input', updatePreview);
+termEl.addEventListener('change', updatePreview);
+updatePreview();
+
+/* bloqueio básico: evitar envio real (prototipo) */
+form.addEventListener('submit', (e)=>{e.preventDefault(); toPixBtn.click();});
+</script>
+</body>
+</html>
